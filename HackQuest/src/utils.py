@@ -51,8 +51,12 @@ def inject_custom_css() -> None:
                 background-color: #F8FAFC;
                 color: #0F172A;
             }
+            header[data-testid="stHeader"] {
+                background-color: rgba(248, 250, 252, 0.88) !important;
+                backdrop-filter: blur(8px);
+            }
             .block-container {
-                padding: 2.1rem 2.4rem 2.5rem 2.4rem;
+                padding: 4.5rem 2.4rem 2.5rem 2.4rem !important;
                 max-width: 1320px;
             }
 
@@ -62,8 +66,37 @@ def inject_custom_css() -> None:
                 color: #E2E8F0;
                 border-right: 1px solid #1E293B;
             }
-            section[data-testid="stSidebar"] * {
+            section[data-testid="stSidebar"] h1,
+            section[data-testid="stSidebar"] h2,
+            section[data-testid="stSidebar"] h3,
+            section[data-testid="stSidebar"] p,
+            section[data-testid="stSidebar"] span,
+            section[data-testid="stSidebar"] label,
+            section[data-testid="stSidebar"] div[data-testid="stMarkdownContainer"] {
                 color: #E2E8F0 !important;
+            }
+            section[data-testid="stSidebar"] code {
+                background-color: #1E293B !important;
+                color: #5EEAD4 !important;
+                border: 1px solid #334155 !important;
+                padding: 2px 6px !important;
+                border-radius: 5px !important;
+            }
+            section[data-testid="stSidebar"] div[data-testid="stAlert"] {
+                background-color: #1E293B !important;
+                color: #E2E8F0 !important;
+                border: 1px solid #334155 !important;
+                border-radius: 10px !important;
+            }
+            section[data-testid="stSidebar"] div[data-testid="stAlert"] * {
+                color: #E2E8F0 !important;
+            }
+            section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
+                background-color: #1E293B !important;
+                border: 1px dashed #475569 !important;
+            }
+            section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] * {
+                color: #CBD5E1 !important;
             }
             section[data-testid="stSidebar"] .stButton > button {
                 background-color: #0D9488 !important;
@@ -241,7 +274,7 @@ def inject_custom_css() -> None:
             /* Responsive Tablet Adjustments */
             @media (max-width: 1024px) {
                 .block-container {
-                    padding: 1.25rem 1.25rem 2rem 1.25rem;
+                    padding: 4.25rem 1.25rem 2rem 1.25rem !important;
                 }
                 .main-header {
                     font-size: 1.5rem;
