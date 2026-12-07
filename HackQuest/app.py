@@ -8,11 +8,18 @@ and validated CSV upload support.
 
 import os
 import sys
+import importlib
 import streamlit as st
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-if BASE_DIR not in sys.path:
+if not sys.path or sys.path[0] != BASE_DIR:
+    if BASE_DIR in sys.path:
+        sys.path.remove(BASE_DIR)
     sys.path.insert(0, BASE_DIR)
+
+# Guard against stale module cache during Streamlit Cloud hot-reloads
+if "src.utils" in sys.modules and not hasattr(sys.modules["src.utils"], "get_core_pipeline"):
+    importlib.reload(sys.modules["src.utils"])
 
 from src.auth import init_db, log_activity
 from src.utils import (

@@ -329,6 +329,10 @@ def get_core_pipeline(df: pd.DataFrame, test_size: float = 0.20, random_state: i
     }
 
 
+# Backwards-compatible alias
+get_trained_pipeline = get_core_pipeline
+
+
 @st.cache_resource
 def get_survival_model(df: pd.DataFrame) -> ChurnSurvivalModel:
     """Lazily fits and caches the Cox PH survival model when needed."""
