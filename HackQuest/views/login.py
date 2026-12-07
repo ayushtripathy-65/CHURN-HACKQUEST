@@ -16,10 +16,10 @@ def render():
 
     st.markdown(
         """
-        <div style="background: linear-gradient(135deg, #0B1120 0%, #0F172A 60%, #0D9488 100%);
+        <div style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #2563EB 100%);
                     padding: 28px 32px; border-radius: 14px; color: #FFFFFF; margin-bottom: 26px;
                     border: 1px solid #1E293B;">
-            <div style="font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; color: #5EEAD4; text-transform: uppercase;">
+            <div style="font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; color: #93C5FD; text-transform: uppercase;">
                 DataNova 2026 · Problem DN-BU-01
             </div>
             <h1 style="margin: 6px 0 8px 0; font-size: 2.15rem; font-weight: 700; letter-spacing: -0.03em; color: #FFFFFF;">

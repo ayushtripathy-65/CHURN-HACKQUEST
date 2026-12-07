@@ -48,11 +48,11 @@ def inject_custom_css() -> None:
 
             /* Main Canvas & Top Header Clearance */
             .stApp {
-                background-color: #F8FAFC;
+                background: linear-gradient(180deg, #EEF2F7 0%, #F4F7FB 50%, #EDF2F7 100%);
                 color: #0F172A;
             }
             header[data-testid="stHeader"] {
-                background: rgba(248, 250, 252, 0.88);
+                background: rgba(238, 242, 247, 0.85);
                 backdrop-filter: blur(8px);
             }
             .block-container {
@@ -60,9 +60,9 @@ def inject_custom_css() -> None:
                 max-width: 1320px;
             }
 
-            /* Dark Minimalistic Sidebar */
+            /* Executive Midnight-Slate Sidebar */
             section[data-testid="stSidebar"] {
-                background: linear-gradient(180deg, #0B1120 0%, #111827 100%);
+                background: linear-gradient(180deg, #0F172A 0%, #162033 100%);
                 color: #E2E8F0;
                 border-right: 1px solid #1E293B;
             }
@@ -79,7 +79,7 @@ def inject_custom_css() -> None:
             }
             section[data-testid="stSidebar"] code {
                 background-color: #1E293B !important;
-                color: #5EEAD4 !important;
+                color: #93C5FD !important;
                 border: 1px solid #334155 !important;
                 padding: 2px 7px !important;
                 border-radius: 6px !important;
@@ -103,7 +103,7 @@ def inject_custom_css() -> None:
                 color: #E2E8F0 !important;
             }
             section[data-testid="stSidebar"] .stButton > button {
-                background-color: #0D9488 !important;
+                background-color: #2563EB !important;
                 color: #FFFFFF !important;
                 border: 1px solid rgba(255,255,255,0.08) !important;
                 border-radius: 8px !important;
@@ -113,7 +113,7 @@ def inject_custom_css() -> None:
                 transition: all 0.15s ease;
             }
             section[data-testid="stSidebar"] .stButton > button:hover {
-                background-color: #0F766E !important;
+                background-color: #1D4ED8 !important;
             }
             section[data-testid="stSidebar"] hr {
                 border-color: #1E293B !important;
@@ -240,13 +240,13 @@ def inject_custom_css() -> None:
                 transition: all 0.15s ease !important;
             }
             .stButton > button[kind="primary"] {
-                background-color: #0D9488 !important;
-                border-color: #0D9488 !important;
+                background-color: #2563EB !important;
+                border-color: #2563EB !important;
                 color: #FFFFFF !important;
             }
             .stButton > button[kind="primary"]:hover {
-                background-color: #0F766E !important;
-                border-color: #0F766E !important;
+                background-color: #1D4ED8 !important;
+                border-color: #1D4ED8 !important;
             }
 
             /* Cleaner Tabs */

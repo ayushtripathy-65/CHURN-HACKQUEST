@@ -90,7 +90,7 @@ with st.sidebar:
         <div style="background: rgba(255,255,255,0.08); padding: 12px; border-radius: 10px; margin-bottom: 10px;">
             <div style="font-weight: 700; font-size: 0.95rem;">{role_emoji} {user['name']}</div>
             <div style="font-size: 0.78rem; opacity: 0.85;">{user['email']}</div>
-            <div style="margin-top: 6px; font-size: 0.75rem; font-weight: 700; color: #5EEAD4;">
+            <div style="margin-top: 6px; font-size: 0.75rem; font-weight: 700; color: #93C5FD;">
                 Role: {user['role_label']}
             </div>
         </div>
