@@ -46,17 +46,17 @@ def inject_custom_css() -> None:
                 font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             }
 
-            /* Main Canvas */
+            /* Main Canvas & Top Header Clearance */
             .stApp {
                 background-color: #F8FAFC;
                 color: #0F172A;
             }
             header[data-testid="stHeader"] {
-                background-color: rgba(248, 250, 252, 0.88) !important;
+                background: rgba(248, 250, 252, 0.88);
                 backdrop-filter: blur(8px);
             }
             .block-container {
-                padding: 4.5rem 2.4rem 2.5rem 2.4rem !important;
+                padding: 4.75rem 2.4rem 2.5rem 2.4rem;
                 max-width: 1320px;
             }
 
@@ -69,24 +69,27 @@ def inject_custom_css() -> None:
             section[data-testid="stSidebar"] h1,
             section[data-testid="stSidebar"] h2,
             section[data-testid="stSidebar"] h3,
+            section[data-testid="stSidebar"] h4,
             section[data-testid="stSidebar"] p,
             section[data-testid="stSidebar"] span,
             section[data-testid="stSidebar"] label,
-            section[data-testid="stSidebar"] div[data-testid="stMarkdownContainer"] {
+            section[data-testid="stSidebar"] a,
+            section[data-testid="stSidebar"] li {
                 color: #E2E8F0 !important;
             }
             section[data-testid="stSidebar"] code {
                 background-color: #1E293B !important;
                 color: #5EEAD4 !important;
                 border: 1px solid #334155 !important;
-                padding: 2px 6px !important;
-                border-radius: 5px !important;
+                padding: 2px 7px !important;
+                border-radius: 6px !important;
+                font-size: 0.8rem !important;
             }
             section[data-testid="stSidebar"] div[data-testid="stAlert"] {
                 background-color: #1E293B !important;
-                color: #E2E8F0 !important;
                 border: 1px solid #334155 !important;
                 border-radius: 10px !important;
+                color: #E2E8F0 !important;
             }
             section[data-testid="stSidebar"] div[data-testid="stAlert"] * {
                 color: #E2E8F0 !important;
@@ -94,9 +97,10 @@ def inject_custom_css() -> None:
             section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
                 background-color: #1E293B !important;
                 border: 1px dashed #475569 !important;
+                color: #E2E8F0 !important;
             }
             section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] * {
-                color: #CBD5E1 !important;
+                color: #E2E8F0 !important;
             }
             section[data-testid="stSidebar"] .stButton > button {
                 background-color: #0D9488 !important;
@@ -274,7 +278,7 @@ def inject_custom_css() -> None:
             /* Responsive Tablet Adjustments */
             @media (max-width: 1024px) {
                 .block-container {
-                    padding: 4.25rem 1.25rem 2rem 1.25rem !important;
+                    padding: 4.25rem 1.25rem 2rem 1.25rem;
                 }
                 .main-header {
                     font-size: 1.5rem;
