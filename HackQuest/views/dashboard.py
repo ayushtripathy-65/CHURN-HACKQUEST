@@ -2,7 +2,7 @@
 views/dashboard.py
 Executive Overview & Key KPIs Dashboard.
 Displays single-source-of-truth metrics from metrics.json, dataset KPIs,
-and recent saved predictions / campaign history from SQLite.
+interactive behavioral charts, and recent saved predictions / campaign history.
 """
 
 import pandas as pd
@@ -11,7 +11,13 @@ import streamlit as st
 
 from src.data_loader import get_data_summary
 from src.auth import get_saved_predictions, get_campaign_history
-from src.utils import require_auth, render_metric_card, render_footer, load_metrics
+from src.utils import (
+    require_auth,
+    render_page_header,
+    render_metric_card,
+    render_footer,
+    load_metrics,
+)
 
 
 def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
@@ -25,12 +31,10 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     fin_b = metrics_data["financial_impact"]["strategy_b_model_targeting"]
     comp = metrics_data["financial_impact"]["comparison"]
 
-    st.markdown('<div class="main-header">📊 Executive Overview & Key KPIs</div>', unsafe_allow_html=True)
-    st.markdown(
-        f'<div class="sub-header">Signed in as <strong>{user["name"]}</strong> '
-        f'(<span class="badge-pill-info">{user["role_label"]}</span>) · '
-        f'Unified metrics powered by <code>artifacts/metrics.json</code>.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "📊 Executive Overview & Key KPIs",
+        f"Welcome, <strong>{user['name']}</strong> (<span class='badge-pill-info'>{user['role_label']}</span>) · "
+        f"Unified metrics powered by <code>artifacts/metrics.json</code>.",
     )
 
     # Row 1: Business & Dataset KPIs
@@ -126,7 +130,7 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         fig2.update_layout(height=330, yaxis_range=[0, 55], template="plotly_white", showlegend=False)
         st.plotly_chart(fig2, use_container_width=True)
 
-    # Recent SQLite Activity: Saved Predictions & Campaign History
+    # Recent SQLite Activity
     st.markdown("---")
     tab_pred, tab_camp = st.tabs(["💾 Recent Saved Predictions", "📋 Campaign Export History"])
 
@@ -136,15 +140,15 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
             df_p = pd.DataFrame(preds)
             df_p["churn_prob"] = (df_p["churn_prob"] * 100).round(1).astype(str) + "%"
             df_p["prob_90d"] = (df_p["prob_90d"] * 100).round(1).astype(str) + "%"
-            st.dataframe(df_p, use_container_width=True)
+            st.dataframe(df_p, use_container_width=True, hide_index=True)
         else:
             st.info("No saved predictions yet. Visit **Real-Time Churn Predictor** to score and save customer predictions.")
 
     with tab_camp:
         camps = get_campaign_history(limit=15) if user["role"] == "admin" else get_campaign_history(user_email=user["email"], limit=15)
         if camps:
-            st.dataframe(pd.DataFrame(camps), use_container_width=True)
+            st.dataframe(pd.DataFrame(camps), use_container_width=True, hide_index=True)
         else:
-            st.info("No saved campaigns yet. Visit **Retention Playbook & Campaign Generator** to export and log a campaign.")
+            st.info("No saved campaigns yet. Visit **Retention Playbook & Campaign** to export and log a campaign.")
 
     render_footer()

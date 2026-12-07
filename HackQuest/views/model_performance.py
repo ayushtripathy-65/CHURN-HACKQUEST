@@ -12,7 +12,14 @@ import streamlit as st
 
 from src.models import evaluate_model
 from src.calibration import compute_reliability_curve, compute_cost_matrix_profit_curve
-from src.utils import require_auth, render_metric_card, render_footer, load_metrics
+from src.utils import (
+    require_auth,
+    render_page_header,
+    render_metric_card,
+    render_footer,
+    load_metrics,
+    get_calibration_bundle,
+)
 
 
 def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
@@ -22,7 +29,6 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     splits = pipeline_bundle["splits"]
     best_model = pipeline_bundle["best_model"]
     comparison_df = pipeline_bundle["comparison_df"]
-    cal_bundle = pipeline_bundle["calibration"]
 
     ci_data = metrics_data["confidence_intervals_95"]
     cal_meta = metrics_data["probability_calibration"]
@@ -193,6 +199,8 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         )
 
         cal1, cal2 = st.columns(2)
+        with st.spinner("Computing Isotonic vs Sigmoid calibration reliability curve..."):
+            cal_bundle = get_calibration_bundle(best_model, splits)
         with cal1:
             uncal_rel = compute_reliability_curve(splits["y_test"], cal_bundle["uncalibrated"]["probs"])
             cal_rel = compute_reliability_curve(splits["y_test"], cal_bundle["best_probs"])

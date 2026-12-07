@@ -7,21 +7,28 @@ import pandas as pd
 import streamlit as st
 
 from src.explainability import plot_shap_global_bar, plot_permutation_importance_bar
-from src.utils import require_auth, render_footer
+from src.utils import (
+    require_auth,
+    render_page_header,
+    render_footer,
+    get_permutation_bundle,
+)
 
 
 def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     require_auth()
 
     shap_importance_df = pipeline_bundle["shap_importance_df"]
-    perm_df = pipeline_bundle["perm_df"]
-    rank_agreement = pipeline_bundle["rank_agreement"]
+    best_model = pipeline_bundle["best_model"]
+    splits = pipeline_bundle["splits"]
 
-    st.markdown('<div class="main-header">🧠 Explainability (SHAP & Permutation Importance)</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Cross-validating TreeSHAP feature attributions against model-agnostic permutation importance.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "🧠 Explainability (SHAP & Permutation Importance)",
+        "Cross-validating TreeSHAP feature attributions against model-agnostic permutation importance.",
     )
+
+    with st.spinner("Computing model-agnostic permutation importance (n_repeats=10)..."):
+        perm_df, rank_agreement = get_permutation_bundle(best_model, splits, shap_importance_df)
 
     st.markdown(
         f"""
@@ -50,6 +57,6 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         on="Feature",
         how="outer",
     ).fillna(0.0)
-    st.dataframe(merged, use_container_width=True)
+    st.dataframe(merged, use_container_width=True, hide_index=True)
 
     render_footer()

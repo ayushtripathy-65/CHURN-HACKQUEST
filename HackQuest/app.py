@@ -2,7 +2,8 @@
 app.py
 RetainPulse AI — DataNova 2026 (Problem DN-BU-01)
 Multi-page Streamlit application powered by st.navigation,
-SQLite role-based authentication, and cached ML/SHAP/Survival pipelines.
+SQLite role-based authentication, lazy cached ML/SHAP/Survival pipelines,
+and validated CSV upload support.
 """
 
 import os
@@ -14,7 +15,12 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from src.auth import init_db, log_activity
-from src.utils import inject_custom_css, get_cached_data, get_trained_pipeline
+from src.utils import (
+    inject_custom_css,
+    get_cached_data,
+    get_core_pipeline,
+    validate_uploaded_csv,
+)
 from views import (
     login,
     dashboard,
@@ -88,6 +94,7 @@ with st.sidebar:
     if st.button("🚪 Logout", use_container_width=True):
         log_activity(user["email"], user["role"], "LOGOUT", "Sidebar", "User signed out")
         st.session_state["user"] = None
+        st.toast("Signed out successfully.", icon="👋")
         st.rerun()
 
     st.markdown("---")
@@ -100,16 +107,27 @@ with st.sidebar:
     uploaded_file = None
     if data_mode == "Upload Custom CSV":
         uploaded_file = st.file_uploader("Upload customer CSV", type=["csv"])
+        if uploaded_file is None:
+            st.info("Upload a Telco-schema CSV or switch back to the default IBM dataset.")
 
-# Load Data & Pre-load Models/Explainers
+# Load & Validate Dataset
 try:
     df_raw = get_cached_data(uploaded_file)
+    if uploaded_file is not None:
+        is_valid, missing_cols = validate_uploaded_csv(df_raw)
+        if not is_valid:
+            st.error(
+                f"❌ Uploaded CSV is missing required columns: `{', '.join(missing_cols)}`. "
+                "Please upload a Telco-compatible CSV or switch back to the default dataset."
+            )
+            st.stop()
+        st.sidebar.success(f"Loaded {len(df_raw):,} rows × {len(df_raw.columns)} cols")
 except Exception as e:
     st.error(f"Error loading dataset: {e}")
     st.stop()
 
-with st.spinner("Loading ML ensemble, SHAP explainer & survival models..."):
-    pipeline_bundle = get_trained_pipeline(df_raw)
+with st.spinner("Loading ML ensemble & TreeSHAP explainer..."):
+    pipeline_bundle = get_core_pipeline(df_raw)
 
 # ---------------------------------------------------------
 # Multi-Page Navigation (st.navigation)

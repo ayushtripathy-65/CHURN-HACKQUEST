@@ -1,7 +1,8 @@
 """
 utils.py
 Shared UI components, dark-sidebar / light-canvas CSS theme,
-cached model & data loaders, role-based access guards, and footer.
+lazy cached model & data loaders for fast page transitions,
+CSV upload validation, role-based access guards, and footer.
 """
 
 import os
@@ -24,15 +25,28 @@ from src.calibration import compare_calibration_methods
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+REQUIRED_TELCO_COLUMNS = [
+    "tenure",
+    "MonthlyCharges",
+    "Contract",
+    "InternetService",
+    "PaymentMethod",
+    "Churn",
+]
+
 
 def inject_custom_css() -> None:
-    """Applies a modern dark-sidebar + light-canvas blue/teal SaaS theme."""
+    """Applies a modern dark-sidebar + light-canvas blue/teal SaaS theme with responsive tablet support."""
     st.markdown(
         """
         <style>
             /* Main Canvas */
             .stApp {
                 background-color: #F8FAFC;
+            }
+            .block-container {
+                padding-top: 1.75rem;
+                padding-bottom: 2rem;
             }
 
             /* Dark Sidebar */
@@ -50,6 +64,7 @@ def inject_custom_css() -> None:
                 border: none !important;
                 border-radius: 8px !important;
                 font-weight: 600 !important;
+                transition: background-color 0.2s ease;
             }
             section[data-testid="stSidebar"] .stButton > button:hover {
                 background-color: #0F766E !important;
@@ -58,29 +73,36 @@ def inject_custom_css() -> None:
                 border-color: #334155 !important;
             }
 
-            /* Headers */
+            /* Page Headers */
             .main-header {
-                font-size: 2.05rem;
+                font-size: 2.0rem;
                 font-weight: 800;
                 color: #0F172A;
                 margin-bottom: 0.2rem;
                 letter-spacing: -0.5px;
+                line-height: 1.2;
             }
             .sub-header {
-                font-size: 1.0rem;
+                font-size: 0.98rem;
                 color: #475569;
-                margin-bottom: 1.4rem;
+                margin-bottom: 1.35rem;
+                line-height: 1.45;
             }
 
             /* Metric Cards */
             .metric-card {
                 background: #FFFFFF;
                 border-radius: 12px;
-                padding: 16px 20px;
+                padding: 16px 18px;
                 box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
                 border: 1px solid #E2E8F0;
                 border-left: 5px solid #0284C7;
                 margin-bottom: 14px;
+                transition: transform 0.15s ease, box-shadow 0.15s ease;
+            }
+            .metric-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 14px -3px rgba(15, 23, 42, 0.08);
             }
             .metric-card-teal {
                 border-left: 5px solid #0D9488;
@@ -103,20 +125,20 @@ def inject_custom_css() -> None:
                 background: linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%);
             }
             .metric-label {
-                font-size: 0.78rem;
+                font-size: 0.76rem;
                 color: #64748B;
                 font-weight: 700;
                 text-transform: uppercase;
                 letter-spacing: 0.5px;
             }
             .metric-value {
-                font-size: 1.65rem;
+                font-size: 1.6rem;
                 font-weight: 800;
                 color: #0F172A;
                 margin-top: 4px;
             }
             .metric-sub {
-                font-size: 0.82rem;
+                font-size: 0.8rem;
                 color: #64748B;
                 margin-top: 4px;
             }
@@ -128,7 +150,7 @@ def inject_custom_css() -> None:
                 padding: 4px 10px;
                 border-radius: 9999px;
                 font-weight: 700;
-                font-size: 0.82rem;
+                font-size: 0.8rem;
                 display: inline-block;
                 border: 1px solid #FCA5A5;
             }
@@ -138,7 +160,7 @@ def inject_custom_css() -> None:
                 padding: 4px 10px;
                 border-radius: 9999px;
                 font-weight: 700;
-                font-size: 0.82rem;
+                font-size: 0.8rem;
                 display: inline-block;
                 border: 1px solid #FCD34D;
             }
@@ -148,7 +170,7 @@ def inject_custom_css() -> None:
                 padding: 4px 10px;
                 border-radius: 9999px;
                 font-weight: 700;
-                font-size: 0.82rem;
+                font-size: 0.8rem;
                 display: inline-block;
                 border: 1px solid #6EE7B7;
             }
@@ -158,7 +180,7 @@ def inject_custom_css() -> None:
                 padding: 4px 10px;
                 border-radius: 9999px;
                 font-weight: 700;
-                font-size: 0.82rem;
+                font-size: 0.8rem;
                 display: inline-block;
                 border: 1px solid #7DD3FC;
             }
@@ -168,16 +190,16 @@ def inject_custom_css() -> None:
                 background: #FFFFFF;
                 border-radius: 12px;
                 border: 1px solid #E2E8F0;
-                padding: 20px;
-                margin-bottom: 18px;
+                padding: 18px 20px;
+                margin-bottom: 16px;
                 box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
             }
             .callout-box {
                 background-color: #FFFFFF;
                 border-radius: 10px;
                 border: 1px solid #E2E8F0;
-                padding: 16px;
-                margin-bottom: 15px;
+                padding: 15px 18px;
+                margin-bottom: 14px;
                 color: #1E293B;
             }
 
@@ -190,10 +212,29 @@ def inject_custom_css() -> None:
                 color: #64748B;
                 font-size: 0.85rem;
             }
+
+            /* Responsive Tablet Adjustments */
+            @media (max-width: 1024px) {
+                .main-header {
+                    font-size: 1.65rem;
+                }
+                .metric-value {
+                    font-size: 1.35rem;
+                }
+                div[data-testid="stHorizontalBlock"] {
+                    flex-wrap: wrap;
+                }
+            }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
+
+def render_page_header(title: str, subtitle: str) -> None:
+    """Renders a consistent page title and subtitle across every module."""
+    st.markdown(f'<div class="main-header">{title}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="sub-header">{subtitle}</div>', unsafe_allow_html=True)
 
 
 def render_metric_card(label: str, value: str, sub: str = "", variant: str = "") -> None:
@@ -216,7 +257,7 @@ def render_footer() -> None:
     st.markdown(
         """
         <div class="retainpulse-footer">
-            <strong>RetainPulse AI</strong> · Customer Churn Prediction &amp; Retention Decision System · 
+            <strong>RetainPulse AI</strong> · Customer Churn Prediction &amp; Retention Decision System ·
             <span>Built for <strong>DataNova 2026</strong> (Problem DN-BU-01)</span>
         </div>
         """,
@@ -237,6 +278,12 @@ def load_metrics() -> dict:
     return run_compute_metrics()
 
 
+def validate_uploaded_csv(df: pd.DataFrame) -> tuple[bool, list[str]]:
+    """Checks that an uploaded CSV contains the core columns needed for churn scoring."""
+    missing = [col for col in REQUIRED_TELCO_COLUMNS if col not in df.columns]
+    return len(missing) == 0, missing
+
+
 @st.cache_data
 def get_cached_data(uploaded_file=None) -> pd.DataFrame:
     """Loads and caches either default IBM Telco dataset or user-uploaded CSV."""
@@ -246,8 +293,11 @@ def get_cached_data(uploaded_file=None) -> pd.DataFrame:
 
 
 @st.cache_resource
-def get_trained_pipeline(df: pd.DataFrame, test_size: float = 0.20, random_state: int = 42) -> dict:
-    """Pre-loads and caches ML ensemble, SHAP explainer, survival model, and calibration bundle."""
+def get_core_pipeline(df: pd.DataFrame, test_size: float = 0.20, random_state: int = 42) -> dict:
+    """
+    Fast core ML pipeline loader (cached across page switches):
+    Prepares splits, trains ensemble + base models, and initializes TreeSHAP explainer.
+    """
     splits = prepare_train_test_split(df, test_size=test_size, random_state=random_state)
     trained_models = train_all_models(
         splits["X_train_proc"], splits["y_train"], random_state=random_state
@@ -267,30 +317,6 @@ def get_trained_pipeline(df: pd.DataFrame, test_size: float = 0.20, random_state
     best_model = trained_models["Ensemble (XGB + LR + RF)"]
     save_model_bundle(best_model, splits["preprocessor"])
 
-    survival_model = ChurnSurvivalModel(penalizer=0.1)
-    survival_model.fit(df)
-
-    perm_df = compute_permutation_importance(
-        best_model,
-        splits["X_test_proc"],
-        splits["y_test"],
-        splits["feature_names"],
-        scoring="average_precision",
-        n_repeats=10,
-        random_state=random_state,
-        top_n=15,
-    )
-    rank_agreement = calculate_shap_permutation_rank_agreement(imp_df, perm_df)
-
-    cal_bundle = compare_calibration_methods(
-        best_model,
-        splits["X_train_proc"],
-        splits["y_train"],
-        splits["X_test_proc"],
-        splits["y_test"],
-        cv=3,
-    )
-
     return {
         "splits": splits,
         "models": trained_models,
@@ -300,11 +326,45 @@ def get_trained_pipeline(df: pd.DataFrame, test_size: float = 0.20, random_state
         "xgb_model": xgb_model,
         "explainer": explainer,
         "shap_importance_df": imp_df,
-        "survival_model": survival_model,
-        "perm_df": perm_df,
-        "rank_agreement": rank_agreement,
-        "calibration": cal_bundle,
     }
+
+
+@st.cache_resource
+def get_survival_model(df: pd.DataFrame) -> ChurnSurvivalModel:
+    """Lazily fits and caches the Cox PH survival model when needed."""
+    survival_model = ChurnSurvivalModel(penalizer=0.1)
+    survival_model.fit(df)
+    return survival_model
+
+
+@st.cache_data
+def get_permutation_bundle(_best_model, _splits: dict, _shap_imp_df: pd.DataFrame, random_state: int = 42) -> tuple:
+    """Lazily computes and caches permutation importance & Spearman rank agreement."""
+    perm_df = compute_permutation_importance(
+        _best_model,
+        _splits["X_test_proc"],
+        _splits["y_test"],
+        _splits["feature_names"],
+        scoring="average_precision",
+        n_repeats=10,
+        random_state=random_state,
+        top_n=15,
+    )
+    rank_agreement = calculate_shap_permutation_rank_agreement(_shap_imp_df, perm_df)
+    return perm_df, rank_agreement
+
+
+@st.cache_resource
+def get_calibration_bundle(_best_model, _splits: dict) -> dict:
+    """Lazily fits and caches Isotonic vs Sigmoid calibration comparison."""
+    return compare_calibration_methods(
+        _best_model,
+        _splits["X_train_proc"],
+        _splits["y_train"],
+        _splits["X_test_proc"],
+        _splits["y_test"],
+        cv=3,
+    )
 
 
 def require_auth(required_role: Optional[str] = None) -> dict:

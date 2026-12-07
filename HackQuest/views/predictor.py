@@ -1,8 +1,8 @@
 """
 views/predictor.py
-Real-Time Churn Predictor with 1-Click Demo Personas, Test Customer Lookup,
-90-Day Survival Risk, Interactive JavaScript SHAP Force Plot,
-Personalized Retention Actions, and SQLite Prediction Persistence.
+Polished Real-Time Churn Predictor with 1-Click Demo Personas, Test Customer Lookup,
+90-Day Survival Risk, Enhanced JS SHAP Force Plot, 2x2 Playbook Action Banner,
+and SQLite Prediction Persistence with Toast Feedback.
 """
 
 import pandas as pd
@@ -21,8 +21,13 @@ from src.retention_engine import (
     get_matrix_strategy,
     generate_personalized_actions,
 )
-from src.auth import save_prediction, log_activity
-from src.utils import require_auth, render_footer
+from src.auth import save_prediction, get_saved_predictions, log_activity
+from src.utils import (
+    require_auth,
+    render_page_header,
+    render_footer,
+    get_survival_model,
+)
 
 PERSONAS = {
     "Riya (High Risk)": {
@@ -58,16 +63,17 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     splits = pipeline_bundle["splits"]
     best_model = pipeline_bundle["best_model"]
     explainer = pipeline_bundle["explainer"]
-    survival_model = pipeline_bundle["survival_model"]
 
-    st.markdown('<div class="main-header">🎯 Real-Time Churn Predictor & SHAP Force Plot</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Score 1-click personas, test-set subscribers, or custom profiles with 90-day survival risk and saveable results.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "🎯 Real-Time Churn Predictor & Decision Studio",
+        "Score 1-click demo personas, test-set subscribers, or custom profiles with 90-day survival risk, SHAP force plots, and 2×2 playbook actions.",
     )
 
+    with st.spinner("Loading survival forecasting model..."):
+        survival_model = get_survival_model(df_raw)
+
     mode = st.radio(
-        "Profiling Mode:",
+        "Select Profiling Mode:",
         ["1-Click Demo Personas", "Test Set Customer Lookup", "Custom Customer Profile"],
         horizontal=True,
     )
@@ -89,11 +95,10 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
 
         customer_label = st.session_state.selected_persona
         active_dict = PERSONAS[customer_label].copy()
-        st.info(f"Active Persona: **{customer_label}**")
 
     elif mode == "Test Set Customer Lookup":
         test_ids = list(splits["id_test"])
-        selected_id = st.selectbox("Select Customer ID from Test Set:", test_ids[:500])
+        selected_id = st.selectbox("Search Customer ID:", test_ids[:500])
         idx = test_ids.index(selected_id)
         active_dict = splits["X_test_raw"].iloc[idx].to_dict()
         customer_label = f"Test ID: {selected_id}"
@@ -123,7 +128,22 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         base["TotalCharges"] = base["MonthlyCharges"] * base["tenure"]
         active_dict = base
 
-    # Predict
+    # Profile Snapshot Strip
+    st.markdown(
+        f"""
+        <div class="callout-box" style="border-left: 4px solid #0284C7; display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center;">
+            <div><span style="color:#64748B; font-size:0.78rem; font-weight:700;">PROFILE</span><br><strong>{customer_label}</strong></div>
+            <div><span style="color:#64748B; font-size:0.78rem; font-weight:700;">TENURE</span><br><strong>{int(active_dict['tenure'])} months</strong></div>
+            <div><span style="color:#64748B; font-size:0.78rem; font-weight:700;">CONTRACT</span><br><strong>{active_dict['Contract']}</strong></div>
+            <div><span style="color:#64748B; font-size:0.78rem; font-weight:700;">MONTHLY BILL</span><br><strong>${float(active_dict['MonthlyCharges']):.2f}/mo</strong></div>
+            <div><span style="color:#64748B; font-size:0.78rem; font-weight:700;">ANNUAL VALUE</span><br><strong>${float(active_dict['MonthlyCharges'])*12:,.0f}/yr</strong></div>
+            <div><span style="color:#64748B; font-size:0.78rem; font-weight:700;">INTERNET / PAY</span><br><strong>{active_dict['InternetService']} · {active_dict['PaymentMethod']}</strong></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Score Customer
     cust_series = pd.Series(active_dict)
     cust_proc = splits["preprocessor"].transform(pd.DataFrame([cust_series]))
     prob_churn = float(best_model.predict_proba(cust_proc)[0][1])
@@ -132,25 +152,9 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     risk_tier = assign_risk_tier(prob_churn)
     value_tier = assign_value_tier(float(cust_series.get("MonthlyCharges", 0)))
     strategy = get_matrix_strategy(risk_tier, value_tier)
+    actions = generate_personalized_actions(cust_series, prob_churn)
 
-    # Save Prediction Button
-    save_col1, save_col2 = st.columns([3, 1])
-    with save_col2:
-        if st.button("💾 Save Prediction Result", type="primary", use_container_width=True):
-            save_prediction(
-                user["email"],
-                customer_label,
-                active_dict,
-                prob_churn,
-                prob_90d,
-                risk_tier,
-                value_tier,
-                strategy["strategy"],
-            )
-            log_activity(user["email"], user["role"], "SAVE_PREDICTION", "Real-Time Predictor", f"Saved {customer_label} ({prob_churn*100:.1f}%)")
-            st.success("Prediction saved to SQLite!")
-
-    # Gauges & Strategy Card
+    # Gauges & Playbook Card
     g1, g2, g3 = st.columns([2, 2, 3])
     with g1:
         st.markdown("#### Churn Risk Score")
@@ -197,26 +201,41 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         st.plotly_chart(fig_90, use_container_width=True)
 
     with g3:
-        st.markdown("#### Strategic Playbook Assignment")
+        st.markdown("#### 2×2 Playbook Assignment")
         badge_r = "danger" if risk_tier == "High Risk" else ("warning" if risk_tier == "Medium Risk" else "success")
         badge_v = "danger" if value_tier == "High Value" else "warning"
         st.markdown(
             f"""
-            <div class="studio-card">
+            <div class="studio-card" style="margin-bottom: 10px;">
                 <div style="margin-bottom:8px;">
                     <span class="badge-pill-{badge_r}">{risk_tier}</span>
                     <span class="badge-pill-{badge_v}" style="margin-left:6px;">{value_tier}</span>
                 </div>
-                <h4 style="margin:4px 0 6px 0; color:#0F172A;">{strategy['strategy']}</h4>
-                <p style="font-size:0.88rem; color:#475569; margin-bottom:8px;">{strategy['summary']}</p>
-                <div style="font-size:0.85rem; color:#0F172A;">
+                <h4 style="margin:4px 0 6px 0; color:#0F172A;">Quadrant: {strategy['strategy']}</h4>
+                <p style="font-size:0.86rem; color:#475569; margin-bottom:8px;">{strategy['summary']}</p>
+                <div style="font-size:0.84rem; color:#0F172A;">
                     <b>Channel:</b> {strategy['channel']}<br>
-                    <b>Budget:</b> {strategy['budget_tier']}
+                    <b>Budget:</b> {strategy['budget_tier']}<br>
+                    <b>Primary Action:</b> {actions[0]['action']}
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+        if st.button("💾 Save Prediction Result", type="primary", use_container_width=True):
+            save_prediction(
+                user["email"],
+                customer_label,
+                active_dict,
+                prob_churn,
+                prob_90d,
+                risk_tier,
+                value_tier,
+                strategy["strategy"],
+            )
+            log_activity(user["email"], user["role"], "SAVE_PREDICTION", "Real-Time Predictor", f"Saved {customer_label} ({prob_churn*100:.1f}%)")
+            st.toast(f"Saved prediction for {customer_label}!", icon="💾")
+            st.success(f"Prediction for **{customer_label}** saved to SQLite.")
 
     # What-If Comparison for Riya
     if mode == "1-Click Demo Personas" and "Riya" in customer_label:
@@ -232,16 +251,15 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         with w3:
             st.success(f"Risk collapses by {abs(p_2yr - p_m2m)*100:.1f} percentage points with a 2-year lock-in!")
 
-    # Personalized Actions
-    st.markdown("### 💡 Recommended Retention Actions")
-    actions = generate_personalized_actions(cust_series, prob_churn)
+    # Recommended Action Cards
+    st.markdown("### 💡 Personalized Retention Action Plan")
     act_cols = st.columns(len(actions))
     for i, act in enumerate(actions):
         with act_cols[i]:
             st.markdown(
                 f"""
                 <div class="callout-box" style="border-top: 3px solid #0D9488; min-height: 155px;">
-                    <div style="font-size:0.78rem; font-weight:700; color:#0D9488; text-transform:uppercase;">{act['trigger']}</div>
+                    <div style="font-size:0.76rem; font-weight:700; color:#0D9488; text-transform:uppercase;">{act['trigger']}</div>
                     <div style="font-size:0.9rem; font-weight:600; color:#0F172A; margin:6px 0;">{act['action']}</div>
                     <div style="font-size:0.8rem; color:#64748B;">{act['expected_impact']}</div>
                 </div>
@@ -249,14 +267,27 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
                 unsafe_allow_html=True,
             )
 
-    # SHAP Force Plot & Waterfall
+    # Enhanced SHAP Force Plot & Waterfall
     st.markdown("---")
-    st.markdown("### 🔍 Interactive JavaScript SHAP Force Plot")
+    st.markdown("### 🔍 Interactive SHAP Force Plot (Local Driver Breakdown)")
+    st.caption("Red forces push churn probability higher; blue forces protect retention and pull churn probability lower.")
     explanation = explain_customer_prediction(explainer, cust_proc[0], splits["feature_names"])
     force_html = generate_shap_force_html(explanation, splits["feature_names"])
-    components.html(force_html, height=160, scrolling=False)
+    with st.container(border=True):
+        components.html(force_html, height=190, scrolling=True)
 
     st.markdown("### 🌊 Local Feature Impact Waterfall")
     st.plotly_chart(plot_individual_waterfall(explanation, max_features=8), use_container_width=True)
+
+    # Saved Predictions History Expander
+    with st.expander("💾 View Saved Predictions History", expanded=False):
+        saved = get_saved_predictions(user_email=None if user["role"] == "admin" else user["email"], limit=15)
+        if saved:
+            df_s = pd.DataFrame(saved)
+            df_s["churn_prob"] = (df_s["churn_prob"] * 100).round(1).astype(str) + "%"
+            df_s["prob_90d"] = (df_s["prob_90d"] * 100).round(1).astype(str) + "%"
+            st.dataframe(df_s, use_container_width=True)
+        else:
+            st.info("No saved predictions yet. Click **Save Prediction Result** above to store one.")
 
     render_footer()

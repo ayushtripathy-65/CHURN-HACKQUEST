@@ -51,7 +51,7 @@ def render():
                 if user:
                     st.session_state["user"] = user
                     log_activity(user["email"], user["role"], "LOGIN", "Login", "Authenticated with email/password")
-                    st.success(f"Welcome back, **{user['name']}** ({user['role_label']})!")
+                    st.toast(f"Welcome, {user['name']}!", icon="🎯")
                     st.rerun()
                 else:
                     st.error("Invalid email or password. Try one of the 1-click Demo Login buttons below.")

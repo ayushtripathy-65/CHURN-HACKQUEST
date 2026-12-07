@@ -1,7 +1,7 @@
 """
 views/retention_playbook.py
 2x2 Risk × Value Retention Matrix, Uplift Modeling Teaser,
-and Campaign Generator with CSV Export (including recommended actions per customer)
+and Campaign Generator with CSV Export (risk score + recommended action)
 and SQLite Campaign History logging.
 """
 
@@ -17,7 +17,7 @@ from src.retention_engine import (
     generate_personalized_actions,
 )
 from src.auth import save_campaign, log_activity
-from src.utils import require_auth, render_footer
+from src.utils import require_auth, render_page_header, render_footer
 
 
 def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
@@ -25,10 +25,9 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     splits = pipeline_bundle["splits"]
     best_probs = pipeline_bundle["eval_details"]["Ensemble (XGB + LR + RF)"]["y_prob"]
 
-    st.markdown('<div class="main-header">📋 Retention Playbook & Campaign Generator</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Operationalize the 2×2 Risk-Value matrix and export CRM-ready campaign lists with personalized actions.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "📋 Retention Playbook & Campaign Generator",
+        "Operationalize the 2×2 Risk-Value matrix and export CRM-ready campaign lists with risk scores and personalized actions.",
     )
 
     tab_matrix, tab_export, tab_uplift = st.tabs([
@@ -81,7 +80,7 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
             )
 
     with tab_export:
-        st.markdown("### 📥 Export Targeted Campaign List with Recommended Actions")
+        st.markdown("### 📥 Export Targeted Campaign List with Risk Score & Recommended Action")
         segment = st.selectbox(
             "Select Target Audience:",
             [
@@ -94,6 +93,7 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
 
         scored_df = splits["X_test_raw"].copy()
         scored_df.insert(0, "customerID", splits["id_test"])
+        scored_df["risk_score_pct"] = (best_probs * 100).round(2)
         scored_df["churn_probability"] = best_probs.round(4)
         scored_df["risk_tier"] = scored_df["churn_probability"].apply(assign_risk_tier)
         scored_df["value_tier"] = scored_df["MonthlyCharges"].apply(assign_value_tier)
@@ -115,8 +115,9 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
 
         st.write(f"Selected **{len(campaign_df):,}** accounts for campaign outreach.")
         st.dataframe(
-            campaign_df[["customerID", "Contract", "MonthlyCharges", "tenure", "churn_probability", "risk_tier", "playbook_strategy", "recommended_action"]].head(25),
+            campaign_df[["customerID", "Contract", "MonthlyCharges", "tenure", "risk_score_pct", "risk_tier", "playbook_strategy", "recommended_action"]].head(25),
             use_container_width=True,
+            hide_index=True,
         )
 
         csv_buf = io.StringIO()
@@ -138,6 +139,7 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
                 est_saved = (campaign_df["churn_probability"].sum() * 0.25) * 780.0
                 save_campaign(user["email"], segment, len(campaign_df), est_cost, est_saved - est_cost)
                 log_activity(user["email"], user["role"], "SAVE_CAMPAIGN", "Retention Playbook", f"{segment} ({len(campaign_df)} rows)")
+                st.toast("Campaign logged to SQLite history!", icon="📋")
                 st.success("Campaign logged to SQLite history!")
 
     with tab_uplift:
