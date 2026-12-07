@@ -8,16 +8,15 @@ import plotly.express as px
 import streamlit as st
 
 from src.data_loader import SQLiteCohortExplorer
-from src.utils import require_auth, render_footer
+from src.utils import require_auth, render_page_header, render_footer, style_plotly_fig
 
 
 def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     require_auth()
 
-    st.markdown('<div class="main-header">🔍 Exploratory Data Analysis & SQLite Cohorts</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Slice customer distributions by contract, tenure, monthly spend, and run live SQL cohort queries.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "Exploratory Data Analysis",
+        "Inspect subscriber distributions by contract, tenure, monthly spend, and run live SQLite cohort queries.",
     )
 
     tab_viz, tab_sql, tab_raw = st.tabs(["📊 Behavioral Distributions", "⚡ SQLite Cohort Engine", "🗂️ Dataset Preview"])

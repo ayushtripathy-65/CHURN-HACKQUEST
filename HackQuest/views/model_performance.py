@@ -35,10 +35,9 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     cost_meta = metrics_data["cost_matrix_analysis"]
     gains_data = metrics_data["gains_and_lift"]
 
-    st.markdown('<div class="main-header">🤖 Model Performance & Threshold Studio</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Tune decision thresholds, inspect Lift &amp; Gains, verify probability calibration, and optimize expected profit.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "Model Performance & Threshold Studio",
+        "Tune operating thresholds, inspect Lift & Gains, verify probability calibration, and optimize expected profit.",
     )
 
     tab_thresh, tab_gains, tab_cal, tab_board = st.tabs([

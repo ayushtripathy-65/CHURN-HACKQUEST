@@ -1,7 +1,7 @@
 """
 utils.py
-Shared UI components, dark-sidebar / light-canvas CSS theme,
-lazy cached model & data loaders for fast page transitions,
+Shared SaaS design system, minimalistic dark-sidebar / light-canvas CSS theme,
+Plotly chart styling helper, lazy cached model & data loaders,
 CSV upload validation, role-based access guards, and footer.
 """
 
@@ -36,24 +36,31 @@ REQUIRED_TELCO_COLUMNS = [
 
 
 def inject_custom_css() -> None:
-    """Applies a modern dark-sidebar + light-canvas blue/teal SaaS theme with responsive tablet support."""
+    """Applies a calm, minimalistic SaaS design system (dark sidebar + crisp light canvas)."""
     st.markdown(
         """
         <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+            html, body, [class*="css"] {
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            }
+
             /* Main Canvas */
             .stApp {
                 background-color: #F8FAFC;
+                color: #0F172A;
             }
             .block-container {
-                padding-top: 1.75rem;
-                padding-bottom: 2rem;
+                padding: 2.1rem 2.4rem 2.5rem 2.4rem;
+                max-width: 1320px;
             }
 
-            /* Dark Sidebar */
+            /* Dark Minimalistic Sidebar */
             section[data-testid="stSidebar"] {
-                background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
+                background: linear-gradient(180deg, #0B1120 0%, #111827 100%);
                 color: #E2E8F0;
-                border-right: 1px solid #334155;
+                border-right: 1px solid #1E293B;
             }
             section[data-testid="stSidebar"] * {
                 color: #E2E8F0 !important;
@@ -61,162 +68,183 @@ def inject_custom_css() -> None:
             section[data-testid="stSidebar"] .stButton > button {
                 background-color: #0D9488 !important;
                 color: #FFFFFF !important;
-                border: none !important;
+                border: 1px solid rgba(255,255,255,0.08) !important;
                 border-radius: 8px !important;
                 font-weight: 600 !important;
-                transition: background-color 0.2s ease;
+                font-size: 0.85rem !important;
+                padding: 0.45rem 0.9rem !important;
+                transition: all 0.15s ease;
             }
             section[data-testid="stSidebar"] .stButton > button:hover {
                 background-color: #0F766E !important;
             }
             section[data-testid="stSidebar"] hr {
-                border-color: #334155 !important;
+                border-color: #1E293B !important;
+                margin: 0.9rem 0 !important;
             }
 
-            /* Page Headers */
+            /* Refined Page Header */
+            .page-header-wrap {
+                padding-bottom: 1rem;
+                margin-bottom: 1.5rem;
+                border-bottom: 1px solid #E2E8F0;
+            }
             .main-header {
-                font-size: 2.0rem;
-                font-weight: 800;
+                font-size: 1.85rem;
+                font-weight: 700;
                 color: #0F172A;
-                margin-bottom: 0.2rem;
-                letter-spacing: -0.5px;
+                margin: 0 0 0.25rem 0;
+                letter-spacing: -0.03em;
                 line-height: 1.2;
             }
             .sub-header {
-                font-size: 0.98rem;
-                color: #475569;
-                margin-bottom: 1.35rem;
-                line-height: 1.45;
+                font-size: 0.95rem;
+                color: #64748B;
+                margin: 0;
+                line-height: 1.5;
+                font-weight: 400;
             }
 
-            /* Metric Cards */
+            /* Minimalistic Metric Cards */
             .metric-card {
                 background: #FFFFFF;
                 border-radius: 12px;
-                padding: 16px 18px;
-                box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
+                padding: 18px 20px;
                 border: 1px solid #E2E8F0;
-                border-left: 5px solid #0284C7;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
                 margin-bottom: 14px;
-                transition: transform 0.15s ease, box-shadow 0.15s ease;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
             }
             .metric-card:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 8px 14px -3px rgba(15, 23, 42, 0.08);
+                border-color: #CBD5E1;
+                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
             }
-            .metric-card-teal {
-                border-left: 5px solid #0D9488;
-                background: linear-gradient(180deg, #FFFFFF 0%, #F0FDFA 100%);
-            }
-            .metric-card-danger {
-                border-left: 5px solid #EF4444;
-                background: linear-gradient(180deg, #FFFFFF 0%, #FEF2F2 100%);
-            }
-            .metric-card-success {
-                border-left: 5px solid #10B981;
-                background: linear-gradient(180deg, #FFFFFF 0%, #ECFDF5 100%);
-            }
-            .metric-card-warning {
-                border-left: 5px solid #F59E0B;
-                background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
-            }
-            .metric-card-purple {
-                border-left: 5px solid #6366F1;
-                background: linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%);
+            .metric-card-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 6px;
             }
             .metric-label {
-                font-size: 0.76rem;
+                font-size: 0.74rem;
                 color: #64748B;
-                font-weight: 700;
+                font-weight: 600;
                 text-transform: uppercase;
-                letter-spacing: 0.5px;
+                letter-spacing: 0.05em;
             }
+            .metric-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background-color: #0284C7;
+                display: inline-block;
+            }
+            .metric-card-teal .metric-dot { background-color: #0D9488; }
+            .metric-card-danger .metric-dot { background-color: #EF4444; }
+            .metric-card-success .metric-dot { background-color: #10B981; }
+            .metric-card-warning .metric-dot { background-color: #F59E0B; }
+            .metric-card-purple .metric-dot { background-color: #6366F1; }
+
             .metric-value {
-                font-size: 1.6rem;
-                font-weight: 800;
+                font-size: 1.7rem;
+                font-weight: 700;
                 color: #0F172A;
-                margin-top: 4px;
+                letter-spacing: -0.02em;
+                font-variant-numeric: tabular-nums;
+                line-height: 1.2;
             }
             .metric-sub {
                 font-size: 0.8rem;
                 color: #64748B;
-                margin-top: 4px;
+                margin-top: 6px;
+                font-weight: 400;
             }
 
-            /* Badges */
-            .badge-pill-danger {
-                background-color: #FEE2E2;
-                color: #991B1B;
-                padding: 4px 10px;
+            /* Clean Pills / Badges */
+            .badge-pill-danger, .badge-pill-warning, .badge-pill-success, .badge-pill-info {
+                padding: 3px 10px;
                 border-radius: 9999px;
-                font-weight: 700;
-                font-size: 0.8rem;
+                font-weight: 600;
+                font-size: 0.76rem;
                 display: inline-block;
-                border: 1px solid #FCA5A5;
+                letter-spacing: 0.01em;
             }
-            .badge-pill-warning {
-                background-color: #FEF3C7;
-                color: #92400E;
-                padding: 4px 10px;
-                border-radius: 9999px;
-                font-weight: 700;
-                font-size: 0.8rem;
-                display: inline-block;
-                border: 1px solid #FCD34D;
-            }
-            .badge-pill-success {
-                background-color: #D1FAE5;
-                color: #065F46;
-                padding: 4px 10px;
-                border-radius: 9999px;
-                font-weight: 700;
-                font-size: 0.8rem;
-                display: inline-block;
-                border: 1px solid #6EE7B7;
-            }
-            .badge-pill-info {
-                background-color: #E0F2FE;
-                color: #075985;
-                padding: 4px 10px;
-                border-radius: 9999px;
-                font-weight: 700;
-                font-size: 0.8rem;
-                display: inline-block;
-                border: 1px solid #7DD3FC;
-            }
+            .badge-pill-danger { background-color: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+            .badge-pill-warning { background-color: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+            .badge-pill-success { background-color: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+            .badge-pill-info { background-color: #F0F9FF; color: #0369A1; border: 1px solid #BAE6FD; }
 
-            /* Containers */
+            /* Clean Content Containers */
             .studio-card {
                 background: #FFFFFF;
                 border-radius: 12px;
                 border: 1px solid #E2E8F0;
-                padding: 18px 20px;
+                padding: 20px 22px;
                 margin-bottom: 16px;
-                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
             }
             .callout-box {
                 background-color: #FFFFFF;
                 border-radius: 10px;
                 border: 1px solid #E2E8F0;
-                padding: 15px 18px;
+                padding: 14px 18px;
                 margin-bottom: 14px;
-                color: #1E293B;
+                color: #334155;
+                font-size: 0.9rem;
+                line-height: 1.55;
+            }
+
+            /* Global Button Polish */
+            .stButton > button {
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                font-size: 0.88rem !important;
+                padding: 0.45rem 1rem !important;
+                transition: all 0.15s ease !important;
+            }
+            .stButton > button[kind="primary"] {
+                background-color: #0D9488 !important;
+                border-color: #0D9488 !important;
+                color: #FFFFFF !important;
+            }
+            .stButton > button[kind="primary"]:hover {
+                background-color: #0F766E !important;
+                border-color: #0F766E !important;
+            }
+
+            /* Cleaner Tabs */
+            .stTabs [data-baseweb="tab-list"] {
+                gap: 8px;
+                border-bottom: 1px solid #E2E8F0;
+            }
+            .stTabs [data-baseweb="tab"] {
+                padding: 8px 14px;
+                font-weight: 500;
+                font-size: 0.9rem;
+                color: #64748B;
+            }
+            .stTabs [aria-selected="true"] {
+                color: #0F172A !important;
+                font-weight: 600 !important;
             }
 
             /* Footer */
             .retainpulse-footer {
-                margin-top: 3rem;
-                padding: 16px 0;
+                margin-top: 3.5rem;
+                padding: 18px 0 8px 0;
                 border-top: 1px solid #E2E8F0;
                 text-align: center;
-                color: #64748B;
-                font-size: 0.85rem;
+                color: #94A3B8;
+                font-size: 0.82rem;
             }
 
             /* Responsive Tablet Adjustments */
             @media (max-width: 1024px) {
+                .block-container {
+                    padding: 1.25rem 1.25rem 2rem 1.25rem;
+                }
                 .main-header {
-                    font-size: 1.65rem;
+                    font-size: 1.5rem;
                 }
                 .metric-value {
                     font-size: 1.35rem;
@@ -231,19 +259,46 @@ def inject_custom_css() -> None:
     )
 
 
+def style_plotly_fig(fig, height: int = 340):
+    """Applies a clean, minimalistic SaaS visual style to any Plotly figure."""
+    fig.update_layout(
+        height=height,
+        template="plotly_white",
+        font=dict(family="Inter, sans-serif", color="#334155", size=12),
+        title_font=dict(size=15, color="#0F172A"),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#FFFFFF",
+        margin=dict(l=16, r=16, t=44, b=16),
+        xaxis=dict(showgrid=False, linecolor="#E2E8F0"),
+        yaxis=dict(gridcolor="#F1F5F9", zerolinecolor="#E2E8F0"),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    return fig
+
+
 def render_page_header(title: str, subtitle: str) -> None:
-    """Renders a consistent page title and subtitle across every module."""
-    st.markdown(f'<div class="main-header">{title}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="sub-header">{subtitle}</div>', unsafe_allow_html=True)
+    """Renders a consistent, calm SaaS page title and subtitle with bottom hairline."""
+    st.markdown(
+        f"""
+        <div class="page-header-wrap">
+            <div class="main-header">{title}</div>
+            <div class="sub-header">{subtitle}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_metric_card(label: str, value: str, sub: str = "", variant: str = "") -> None:
-    """Renders a styled KPI metric card."""
+    """Renders a minimalistic KPI card with subtle status dot."""
     variant_cls = f"metric-card-{variant}" if variant else ""
     st.markdown(
         f"""
         <div class="metric-card {variant_cls}">
-            <div class="metric-label">{label}</div>
+            <div class="metric-card-top">
+                <span class="metric-label">{label}</span>
+                <span class="metric-dot"></span>
+            </div>
             <div class="metric-value">{value}</div>
             <div class="metric-sub">{sub}</div>
         </div>
@@ -253,12 +308,12 @@ def render_metric_card(label: str, value: str, sub: str = "", variant: str = "")
 
 
 def render_footer() -> None:
-    """Renders a consistent professional footer across all pages."""
+    """Renders a clean, understated footer across all pages."""
     st.markdown(
         """
         <div class="retainpulse-footer">
             <strong>RetainPulse AI</strong> · Customer Churn Prediction &amp; Retention Decision System ·
-            <span>Built for <strong>DataNova 2026</strong> (Problem DN-BU-01)</span>
+            Built for <strong>DataNova 2026</strong>
         </div>
         """,
         unsafe_allow_html=True,

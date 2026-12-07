@@ -1,8 +1,8 @@
 """
 views/dashboard.py
-Executive Overview & Key KPIs Dashboard.
-Displays single-source-of-truth metrics from metrics.json, dataset KPIs,
-interactive behavioral charts, and recent saved predictions / campaign history.
+Minimalistic Executive Overview & Key KPIs Dashboard.
+Displays refined KPI cards from metrics.json, clean behavioral charts,
+and recent saved predictions / campaign history from SQLite.
 """
 
 import pandas as pd
@@ -17,6 +17,7 @@ from src.utils import (
     render_metric_card,
     render_footer,
     load_metrics,
+    style_plotly_fig,
 )
 
 
@@ -32,16 +33,16 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     comp = metrics_data["financial_impact"]["comparison"]
 
     render_page_header(
-        "📊 Executive Overview & Key KPIs",
-        f"Welcome, <strong>{user['name']}</strong> (<span class='badge-pill-info'>{user['role_label']}</span>) · "
-        f"Unified metrics powered by <code>artifacts/metrics.json</code>.",
+        "Executive Dashboard",
+        f"Signed in as <strong>{user['name']}</strong> (<span class='badge-pill-info'>{user['role_label']}</span>) · "
+        f"All metrics synchronized from <code>artifacts/metrics.json</code>.",
     )
 
-    # Row 1: Business & Dataset KPIs
+    # Row 1: Core Business KPIs
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         render_metric_card(
-            "Total Subscribers",
+            "Subscribers",
             f"{summary['total_customers']:,}",
             f"{summary['churn_count']:,} churned ({summary['churn_rate']:.1f}%)",
         )
@@ -54,20 +55,20 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         )
     with c3:
         render_metric_card(
-            "Targeted Net Profit",
+            "Targeted Net Gain",
             f"+${fin_b['net_gain']:,.0f}",
-            f"{fin_b['roi_pct']:.1f}% ROI ({comp['roi_multiplier']:.1f}x vs mass blast)",
+            f"{fin_b['roi_pct']:.1f}% ROI ({comp['roi_multiplier']:.1f}x vs mass)",
             variant="success",
         )
     with c4:
         render_metric_card(
-            "Top 20% Churn Capture",
+            "Top 20% Capture",
             f"{gains['top_20_capture_rate_pct']:.1f}%",
-            f"Lift: {gains['top_20_lift']:.2f}x | CI: {ci['top_20_capture']['display']}",
+            f"Lift: {gains['top_20_lift']:.2f}x · 95% CI {ci['top_20_capture']['display']}",
             variant="teal",
         )
 
-    # Row 2: Model Health KPIs
+    # Row 2: Model Performance KPIs
     m1, m2, m3, m4 = st.columns(4)
     with m1:
         render_metric_card("ROC-AUC", f"{perf['roc_auc']:.3f}", f"95% CI: {ci['roc_auc']['display']}", variant="purple")
@@ -82,16 +83,16 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         )
     with m4:
         render_metric_card(
-            "Batch Scoring Speed",
+            "Batch Throughput",
             f"{metrics_data['batch_scoring_benchmark']['rows_per_second']:,}/s",
             f"100K rows in {metrics_data['batch_scoring_benchmark']['duration_seconds']:.3f}s",
             variant="teal",
         )
 
-    st.markdown("---")
-    col_l, col_r = st.columns(2)
+    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+
+    col_l, col_r = st.columns(2, gap="large")
     with col_l:
-        st.markdown("### 📜 Churn Rate by Contract Type")
         contract_churn = (
             df_raw.groupby("Contract", observed=False)["Churn"]
             .apply(lambda s: (s == "Yes").mean() * 100)
@@ -104,14 +105,15 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
             y="Churn Rate (%)",
             color="Contract",
             text="Churn Rate (%)",
+            title="Churn Rate by Contract Commitment",
             color_discrete_map={"Month-to-month": "#EF4444", "One year": "#F59E0B", "Two year": "#10B981"},
         )
         fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-        fig.update_layout(height=330, yaxis_range=[0, 55], template="plotly_white", showlegend=False)
+        fig.update_layout(yaxis_range=[0, 55], showlegend=False)
+        style_plotly_fig(fig, height=320)
         st.plotly_chart(fig, use_container_width=True)
 
     with col_r:
-        st.markdown("### 🌐 Churn Rate by Internet Service")
         inet_churn = (
             df_raw.groupby("InternetService", observed=False)["Churn"]
             .apply(lambda s: (s == "Yes").mean() * 100)
@@ -124,14 +126,16 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
             y="Churn Rate (%)",
             color="InternetService",
             text="Churn Rate (%)",
+            title="Churn Rate by Internet Service",
             color_discrete_map={"Fiber optic": "#EF4444", "DSL": "#0284C7", "No": "#10B981"},
         )
         fig2.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-        fig2.update_layout(height=330, yaxis_range=[0, 55], template="plotly_white", showlegend=False)
+        fig2.update_layout(yaxis_range=[0, 55], showlegend=False)
+        style_plotly_fig(fig2, height=320)
         st.plotly_chart(fig2, use_container_width=True)
 
     # Recent SQLite Activity
-    st.markdown("---")
+    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
     tab_pred, tab_camp = st.tabs(["💾 Recent Saved Predictions", "📋 Campaign Export History"])
 
     with tab_pred:
@@ -142,13 +146,13 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
             df_p["prob_90d"] = (df_p["prob_90d"] * 100).round(1).astype(str) + "%"
             st.dataframe(df_p, use_container_width=True, hide_index=True)
         else:
-            st.info("No saved predictions yet. Visit **Real-Time Churn Predictor** to score and save customer predictions.")
+            st.info("No saved predictions yet. Score a customer in **Real-Time Churn Predictor** to save results.")
 
     with tab_camp:
         camps = get_campaign_history(limit=15) if user["role"] == "admin" else get_campaign_history(user_email=user["email"], limit=15)
         if camps:
             st.dataframe(pd.DataFrame(camps), use_container_width=True, hide_index=True)
         else:
-            st.info("No saved campaigns yet. Visit **Retention Playbook & Campaign** to export and log a campaign.")
+            st.info("No saved campaigns yet. Export a targeted list in **Retention Playbook & Campaign**.")
 
     render_footer()

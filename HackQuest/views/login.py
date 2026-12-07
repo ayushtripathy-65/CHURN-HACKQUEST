@@ -1,8 +1,7 @@
 """
 views/login.py
-Login / Home page for RetainPulse AI.
-Supports email + password login, registration, and 1-click Demo Login
-for both Business User and Admin / Data Scientist roles.
+Minimalistic Login / Home page for RetainPulse AI.
+Supports email + password login, registration, and 1-click Demo Login.
 """
 
 import streamlit as st
@@ -17,17 +16,18 @@ def render():
 
     st.markdown(
         """
-        <div style="background: linear-gradient(135deg, #0F172A 0%, #0D9488 100%);
-                    padding: 28px 32px; border-radius: 16px; color: #FFFFFF; margin-bottom: 24px;">
-            <div style="font-size: 0.85rem; font-weight: 700; letter-spacing: 1px; color: #99F6E4; text-transform: uppercase;">
-                DataNova 2026 · Problem Statement DN-BU-01
+        <div style="background: linear-gradient(135deg, #0B1120 0%, #0F172A 60%, #0D9488 100%);
+                    padding: 28px 32px; border-radius: 14px; color: #FFFFFF; margin-bottom: 26px;
+                    border: 1px solid #1E293B;">
+            <div style="font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; color: #5EEAD4; text-transform: uppercase;">
+                DataNova 2026 · Problem DN-BU-01
             </div>
-            <h1 style="margin: 6px 0 8px 0; font-size: 2.3rem; font-weight: 800; color: #FFFFFF;">
-                🎯 RetainPulse AI
+            <h1 style="margin: 6px 0 8px 0; font-size: 2.15rem; font-weight: 700; letter-spacing: -0.03em; color: #FFFFFF;">
+                RetainPulse AI
             </h1>
-            <p style="margin: 0; font-size: 1.05rem; color: #E2E8F0; max-width: 780px;">
-                Enterprise Customer Churn Prediction, Survival Forecasting &amp; Retention Decision System.
-                Find who is likely to leave, why, when, and what personalized intervention maximizes ROI.
+            <p style="margin: 0; font-size: 0.98rem; color: #CBD5E1; max-width: 720px; line-height: 1.55;">
+                Customer Churn Intelligence, Survival Forecasting &amp; Retention Decision System.
+                Identify who is leaving, why, when, and which retention action maximizes ROI.
             </p>
         </div>
         """,
@@ -37,13 +37,13 @@ def render():
     col_left, col_right = st.columns([3, 2], gap="large")
 
     with col_left:
-        st.markdown("### 🔐 Sign In to RetainPulse AI")
-        tab_login, tab_register = st.tabs(["Sign In", "Create Account"])
+        st.markdown("### Sign In")
+        tab_login, tab_register = st.tabs(["Email & Password", "Create Account"])
 
         with tab_login:
             with st.form("login_form", clear_on_submit=False):
                 email = st.text_input("Email Address", placeholder="admin@retainpulse.ai or business@retainpulse.ai")
-                password = st.text_input("Password", type="password", placeholder="Enter your password")
+                password = st.text_input("Password", type="password", placeholder="Enter password")
                 submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
 
             if submitted:
@@ -54,7 +54,7 @@ def render():
                     st.toast(f"Welcome, {user['name']}!", icon="🎯")
                     st.rerun()
                 else:
-                    st.error("Invalid email or password. Try one of the 1-click Demo Login buttons below.")
+                    st.error("Invalid email or password. Use a Demo Login button below for instant access.")
 
         with tab_register:
             with st.form("register_form", clear_on_submit=True):
@@ -76,40 +76,40 @@ def render():
                     st.error(msg)
 
         st.markdown("---")
-        st.markdown("### ⚡ Instant Demo Login (For Judges & Recruiters)")
-        st.caption("Enter immediately without creating an account using pre-seeded role credentials:")
+        st.markdown("#### Instant Demo Access")
+        st.caption("One-click sign-in for judges and reviewers:")
 
         d1, d2 = st.columns(2)
         with d1:
-            if st.button("💼 Demo: Business User", use_container_width=True, type="primary"):
+            if st.button("💼 Demo · Business User", use_container_width=True, type="primary"):
                 user = get_demo_user("business")
                 if user:
                     st.session_state["user"] = user
                     log_activity(user["email"], user["role"], "DEMO_LOGIN", "Login", "One-click Business User demo")
                     st.rerun()
-            st.caption("`business@retainpulse.ai` / `demo123`\n\nAccess: Dashboards, Predictor, Playbook, ROI, A/B Test")
+            st.caption("`business@retainpulse.ai` / `demo123`")
 
         with d2:
-            if st.button("🔬 Demo: Admin / Data Scientist", use_container_width=True):
+            if st.button("🔬 Demo · Admin / DS", use_container_width=True):
                 user = get_demo_user("admin")
                 if user:
                     st.session_state["user"] = user
                     log_activity(user["email"], user["role"], "DEMO_LOGIN", "Login", "One-click Admin demo")
                     st.rerun()
-            st.caption("`admin@retainpulse.ai` / `demo123`\n\nAccess: Full suite + PSI Drift Monitoring, Retraining & Logs")
+            st.caption("`admin@retainpulse.ai` / `demo123`")
 
     with col_right:
-        st.markdown("### 📊 Platform Highlights")
+        st.markdown("### Platform Snapshot")
         st.markdown(
             f"""
             <div class="studio-card">
-                <p style="margin-top:0;"><b>Verified Model &amp; Business Impact</b> (from <code>metrics.json</code>):</p>
-                <ul style="padding-left: 18px; color: #334155; line-height: 1.7;">
-                    <li><b>ROC-AUC:</b> {perf['roc_auc']:.3f} &nbsp;|&nbsp; <b>PR-AUC:</b> {perf['pr_auc']:.3f}</li>
-                    <li><b>Recall @ 0.35 Cutoff:</b> {perf['recall']*100:.1f}% ({perf['caught_churners_test']}/{perf['total_churners_test']} test churners)</li>
-                    <li><b>Top 20% Capture:</b> {metrics_data['gains_and_lift']['top_20_capture_rate_pct']:.1f}% ({metrics_data['gains_and_lift']['top_20_lift']:.2f}x Lift)</li>
-                    <li><b>Net Campaign Gain:</b> +${fin['net_gain']:,.0f} ({fin['roi_pct']:.1f}% ROI)</li>
-                    <li><b>Batch Throughput:</b> {metrics_data['batch_scoring_benchmark']['rows_per_second']:,} rows/sec</li>
+                <div class="metric-label" style="margin-bottom:10px;">Verified Benchmarks</div>
+                <ul style="padding-left: 18px; color: #334155; line-height: 1.85; font-size: 0.9rem; margin: 0;">
+                    <li><strong>ROC-AUC:</strong> {perf['roc_auc']:.3f} &nbsp;|&nbsp; <strong>PR-AUC:</strong> {perf['pr_auc']:.3f}</li>
+                    <li><strong>Recall @ 0.35:</strong> {perf['recall']*100:.1f}% ({perf['caught_churners_test']}/{perf['total_churners_test']} churners)</li>
+                    <li><strong>Top 20% Capture:</strong> {metrics_data['gains_and_lift']['top_20_capture_rate_pct']:.1f}% ({metrics_data['gains_and_lift']['top_20_lift']:.2f}x Lift)</li>
+                    <li><strong>Net Gain:</strong> +${fin['net_gain']:,.0f} ({fin['roi_pct']:.1f}% ROI)</li>
+                    <li><strong>Throughput:</strong> {metrics_data['batch_scoring_benchmark']['rows_per_second']:,} rows/sec</li>
                 </ul>
             </div>
             """,
@@ -118,12 +118,12 @@ def render():
 
         st.markdown(
             """
-            <div class="callout-box" style="border-left: 4px solid #0D9488;">
-                <b>Role-Based Access Control (RBAC):</b><br>
-                <span style="font-size: 0.9rem; color: #475569;">
-                • <b>Business User:</b> Executive KPIs, Real-Time Predictor, Saved Predictions, 2×2 Playbook CSV Export, ROI Simulator, A/B Calculator.<br>
-                • <b>Admin / Data Scientist:</b> All Business features plus PSI Feature Drift Monitoring, Quarterly Retraining Simulation, and User Activity Audit Logs.
-                </span>
+            <div class="callout-box">
+                <div class="metric-label" style="margin-bottom:6px;">Role Permissions</div>
+                <div style="font-size: 0.88rem; color: #475569;">
+                • <strong>Business User:</strong> Dashboards, Real-Time Predictor, Playbook CSV Export, ROI Simulator, A/B Test Calculator.<br>
+                • <strong>Admin / Data Scientist:</strong> Full suite plus PSI Drift Monitoring, Quarterly Retraining, and Activity Audit Logs.
+                </div>
             </div>
             """,
             unsafe_allow_html=True,

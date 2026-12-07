@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.survival import fit_kaplan_meier_curves
-from src.utils import require_auth, render_metric_card, render_footer, load_metrics
+from src.utils import require_auth, render_page_header, render_metric_card, render_footer, load_metrics, style_plotly_fig
 
 
 def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
@@ -16,10 +16,9 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     metrics_data = load_metrics()
     surv_summary = metrics_data["survival_analysis"]
 
-    st.markdown('<div class="main-header">⏱️ Survival Analysis & Churn Timeline</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Answering not only <em>if</em> a subscriber will churn, but <em>when</em> using <code>lifelines</code> Kaplan-Meier &amp; Cox PH models.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "Survival Analysis",
+        "Time-to-event modeling with lifelines Kaplan-Meier curves and Cox Proportional Hazards.",
     )
 
     s1, s2, s3 = st.columns(3)

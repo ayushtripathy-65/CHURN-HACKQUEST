@@ -11,7 +11,7 @@ import streamlit as st
 
 from src.retrain import run_retraining_simulation
 from src.auth import get_activity_logs, get_saved_predictions, get_campaign_history, log_activity
-from src.utils import require_auth, render_page_header, render_metric_card, render_footer
+from src.utils import require_auth, render_page_header, render_metric_card, render_footer, style_plotly_fig
 
 
 @st.cache_data
@@ -89,7 +89,7 @@ def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
         fig_psi.update_traces(texttemplate="%{text:.3f}", textposition="outside")
         fig_psi.add_hline(y=0.10, line_dash="dash", line_color="#F59E0B", annotation_text="Warning (0.10)")
         fig_psi.add_hline(y=0.25, line_dash="dash", line_color="#EF4444", annotation_text="Alert (0.25)")
-        fig_psi.update_layout(height=420, template="plotly_white")
+        style_plotly_fig(fig_psi, height=400)
         st.plotly_chart(fig_psi, use_container_width=True)
 
         st.markdown("### 🔁 Retrained Model Performance on Drifted Cohort")

@@ -9,17 +9,16 @@ import streamlit as st
 from statsmodels.stats.proportion import proportion_effectsize
 from statsmodels.stats.power import NormalIndPower
 
-from src.utils import require_auth, render_metric_card, render_footer, load_metrics
+from src.utils import require_auth, render_page_header, render_metric_card, render_footer, load_metrics
 
 
 def render(df_raw: pd.DataFrame, pipeline_bundle: dict) -> None:
     require_auth()
     metrics_data = load_metrics()
 
-    st.markdown('<div class="main-header">🧪 A/B Test Sample Size & Duration Calculator</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Plan statistically powered retention experiments before scaling costly offers across your customer base.</div>',
-        unsafe_allow_html=True,
+    render_page_header(
+        "A/B Test Calculator",
+        "Estimate required sample size and rollout duration for statistically powered retention experiments.",
     )
 
     c1, c2 = st.columns(2, gap="large")
